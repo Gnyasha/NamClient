@@ -28,7 +28,9 @@ public class ClientCodeGenerator : IClientCodeGenerator
         return NextAvailableCode(prefix, existingCodes);
     }
 
-    // Initials for 3+ words (First National Bank: FNB), otherwise the first 3 letters (Protea: PRO), padded with A, B, C (IT: ITA).
+    // 1. Many words: initials, at most 3 (First National Bank: FNB, Binary City: BC).
+    // 2. One word: we use first 3 letters (Protea: PRO, IT: IT).
+    // 3. lessy than 3 letters: pad with A (BC: BCA, IT: ITA, M: MAA).
     public static string BuildPrefix(string clientName)
     {
         var words = (clientName ?? string.Empty)
@@ -37,8 +39,8 @@ public class ClientCodeGenerator : IClientCodeGenerator
             .Where(w => w.Length > 0)
             .ToList();
 
-        var letters = words.Count >= PrefixLength
-            ? string.Concat(words.Take(PrefixLength).Select(w => w[0]))
+        var letters = words.Count > 1
+            ? string.Concat(words.Select(w => w[0]))
             : string.Concat(words);
 
         if (letters.Length > PrefixLength)
@@ -46,14 +48,10 @@ public class ClientCodeGenerator : IClientCodeGenerator
             letters = letters[..PrefixLength];
         }
 
-        var filler = 'A';
-        while (letters.Length < PrefixLength)
-        {
-            letters += filler++;
-        }
-
-        return letters;
+        return letters.PadRight(PrefixLength, PadLetter);
     }
+
+    private const char PadLetter = 'A';
 
     public static string NextAvailableCode(string prefix, IEnumerable<string> existingCodes)
     {
